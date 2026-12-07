@@ -67,17 +67,20 @@ export function epicRef(featureNum) {
 
 export function parseUserStories(content) {
   const stories = [];
+  // Allow a blank line after the heading (standard markdown in feature specs).
   const storyRegex =
-    /### US-\d+\.(\d+): ([^\n]+)\n\*\*As (?:a|the)\*\* ([^\n]+)\n\*\*I want(?: to)?\*\* ([^\n]+)\n\*\*So that\*\* ([^\n]+)/g;
+    /### US-\d+\.(\d+):\s*([^\n]+)\r?\n+\*\*As (a|the)\*\*\s*([^\n]+)\r?\n\*\*I want( to)?\*\*\s*([^\n]+)\r?\n\*\*So that\*\*\s*([^\n]+)/g;
 
   let match;
   while ((match = storyRegex.exec(content)) !== null) {
     stories.push({
       num: match[1],
       title: match[2].trim(),
-      asA: match[3].trim(),
-      iWant: match[4].trim(),
-      soThat: match[5].trim(),
+      article: match[3],
+      asA: match[4].trim(),
+      wantsTo: Boolean(match[5]),
+      iWant: match[6].trim(),
+      soThat: match[7].trim(),
     });
   }
 
@@ -91,15 +94,25 @@ export function parseScenarios(content) {
   }
 
   const acBlock = content.slice(acIndex);
-  const lines = acBlock.split("\n");
+  // Skip the "## Acceptance Criteria" heading itself; stop at the next "## " section
+  // so lines like "**Reference updates…**" are not read as scenario steps.
+  const lines = acBlock.split("\n").slice(1);
   const scenarios = [];
   let section = "";
   let current = null;
 
   for (const line of lines) {
+    if (line.startsWith("## ")) {
+      break;
+    }
+
     if (line.startsWith("### ") && !line.startsWith("#### ")) {
       const heading = line.slice(4).trim();
-      if (!heading.startsWith("US-") && !heading.startsWith("`") && !heading.startsWith("[")) {
+      if (
+        !heading.startsWith("US-") &&
+        !heading.startsWith("`") &&
+        !heading.startsWith("[")
+      ) {
         section = heading;
       } else {
         section = heading;
@@ -146,17 +159,24 @@ export function formatGherkin(scenario) {
 }
 
 export function formatExpectedResults(scenario) {
-  const thenSteps = scenario.steps
-    .filter((step) => /^Then|^And/i.test(step.replace(/\*\*/g, "")))
-    .map((step) => step.replace(/\*\*/g, ""));
+  const steps = scenario.steps.map((step) => step.replace(/\*\*/g, ""));
+  // And/But only count as outcomes once Then has started; before that they continue Given/When.
+  const thenIndex = steps.findIndex((step) => /^Then\b/i.test(step));
 
-  return thenSteps.length > 0 ? thenSteps.join("\n") : formatGherkin(scenario);
+  if (thenIndex === -1) {
+    return formatGherkin(scenario);
+  }
+
+  return steps
+    .slice(thenIndex)
+    .filter((step) => /^(Then|And|But)\b/i.test(step))
+    .join("\n");
 }
 
 function storyDescription(story, feature, ref) {
   return [
-    `As a/the ${story.asA}`,
-    `I want ${story.iWant}`,
+    `As ${story.article} ${story.asA}`,
+    `I want${story.wantsTo ? " to" : ""} ${story.iWant}`,
     `So that ${story.soThat}`,
     "",
     `Spec: ${feature.file}`,
@@ -186,7 +206,9 @@ export function buildBacklog(project = DEFAULT_PROJECT, options = {}) {
 
   if (featureNums?.length > 0 && selectedFeatures.length === 0) {
     const valid = featureFiles.map((feature) => feature.num).join(", ");
-    throw new Error(`Unknown feature number(s): ${featureNums.join(", ")}. Valid: ${valid}`);
+    throw new Error(
+      `Unknown feature number(s): ${featureNums.join(", ")}. Valid: ${valid}`,
+    );
   }
 
   const features = [];
@@ -242,7 +264,7 @@ export function buildBacklog(project = DEFAULT_PROJECT, options = {}) {
       epic: {
         ref: epicReference,
         name: feature.epic,
-        description: `Epic for ${feature.file}. Spec-driven backlog.`,
+        description: `${feature.epic}. Spec: ${feature.file}`,
         specLink: feature.file,
       },
       stories: featureStories,

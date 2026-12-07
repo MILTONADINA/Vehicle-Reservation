@@ -18,9 +18,9 @@ function buildStoryCreatePayload(scopeRef, epicOid, story) {
   };
 }
 
-function buildTestCreatePayload(scopeRef, storyOid, test) {
+function buildTestCreatePayload(_scopeRef, storyOid, test) {
+  // Test.Scope is read-only; scope comes from the parent Story.
   return {
-    Scope: scopeRef,
     AssetType: "Test",
     Name: test.name,
     Description: test.description,
@@ -34,8 +34,10 @@ function emptyUpsertPlan() {
   return {
     storiesToCreate: [],
     storiesToUpdate: [],
+    storiesUnchanged: [],
     testsToCreate: [],
     testsToUpdate: [],
+    testsUnchanged: [],
     payloads: [],
   };
 }
@@ -47,9 +49,32 @@ function emptyUpsertPlan() {
  * @param {string} epicOid Epic OID
  * @param {(path: string) => Promise<{ ok: boolean, status: number, text: string }>} restGet
  */
+/**
+ * Finds the existing Agility test for a spec scenario. Test references are scenario positions, so they
+ * shift when a scenario is inserted or moved; the exact scenario name is the identity. Each existing test
+ * is matched at most once. When several unmatched tests share the name, prefer the same reference and
+ * text, then the same text (references shift), then the same reference. The reference alone is used only for a renamed scenario, i.e. a test
+ * whose current name no longer appears anywhere in the spec.
+ */
+const sameText = (asset, test) => asset.description === test.description && asset.expectedResults === test.expectedResults;
+
+export function matchExistingTest(existingTests, test, specTestNames, matchedOids = new Set()) {
+  const open = existingTests.filter((asset) => !matchedOids.has(asset.oid));
+  const sameName = open.filter((asset) => asset.name === test.name);
+  return (
+    sameName.find((asset) => asset.reference === test.ref && sameText(asset, test)) ??
+    sameName.find((asset) => sameText(asset, test)) ??
+    sameName.find((asset) => asset.reference === test.ref) ??
+    sameName[0] ??
+    open.find((asset) => asset.reference === test.ref && !specTestNames.has(asset.name)) ??
+    null
+  );
+}
+
 export async function buildFeatureUpsertPlan(feature, scopeRef, epicOid, restGet) {
+  const specTestNames = new Set(feature.stories.flatMap((story) => story.tests.map((test) => test.name)));
   const plan = emptyUpsertPlan();
-  const existingStories = await listAssetsWhere(restGet, "Story", `Super='${epicOid}'`);
+  const existingStories = await listAssetsWhere(restGet, "Story", `Super='${epicOid}'`, ["Description"]);
 
   for (const story of feature.stories) {
     const existingStory = findAssetByRefOrName(existingStories, {
@@ -58,29 +83,43 @@ export async function buildFeatureUpsertPlan(feature, scopeRef, epicOid, restGet
     });
 
     if (existingStory) {
-      plan.storiesToUpdate.push({ oid: existingStory.oid, name: story.name, ref: story.ref });
-      plan.payloads.push({
-        from: existingStory.oid,
-        update: { Description: story.description },
-      });
-
-      const existingTests = await listChildAssets(restGet, "Test", existingStory.oid);
-
-      for (const test of story.tests) {
-        const existingTest = findAssetByRefOrName(existingTests, {
-          ref: test.ref,
-          name: test.name,
+      if (existingStory.description === story.description) {
+        plan.storiesUnchanged.push({ oid: existingStory.oid, name: story.name, ref: story.ref });
+      } else {
+        plan.storiesToUpdate.push({ oid: existingStory.oid, name: story.name, ref: story.ref });
+        plan.payloads.push({
+          from: existingStory.oid,
+          update: { Description: story.description },
         });
+      }
+
+      const existingTests = await listChildAssets(restGet, "Test", existingStory.oid, ["Description", "ExpectedResults"]);
+
+      const matchedOids = new Set();
+      for (const test of story.tests) {
+        const existingTest = matchExistingTest(existingTests, test, specTestNames, matchedOids);
+        if (existingTest) matchedOids.add(existingTest.oid);
 
         if (existingTest) {
-          plan.testsToUpdate.push({ oid: existingTest.oid, name: test.name, ref: test.ref });
-          plan.payloads.push({
-            from: existingTest.oid,
-            update: {
-              Description: test.description,
-              ExpectedResults: test.expectedResults,
-            },
-          });
+          if (
+            existingTest.name === test.name &&
+            existingTest.reference === test.ref &&
+            existingTest.description === test.description &&
+            existingTest.expectedResults === test.expectedResults
+          ) {
+            plan.testsUnchanged.push({ oid: existingTest.oid, name: test.name, ref: test.ref });
+          } else {
+            plan.testsToUpdate.push({ oid: existingTest.oid, name: test.name, ref: test.ref });
+            plan.payloads.push({
+              from: existingTest.oid,
+              update: {
+                Name: test.name,
+                Description: test.description,
+                ExpectedResults: test.expectedResults,
+                Reference: test.ref,
+              },
+            });
+          }
         } else {
           plan.testsToCreate.push({ storyOid: existingStory.oid, name: test.name, ref: test.ref });
           plan.payloads.push(buildTestCreatePayload(scopeRef, existingStory.oid, test));
@@ -99,8 +138,10 @@ export function formatUpsertPlanSummary(plan) {
   return {
     storiesCreate: plan.storiesToCreate.length,
     storiesUpdate: plan.storiesToUpdate.length,
+    storiesUnchanged: plan.storiesUnchanged.length,
     testsCreate: plan.testsToCreate.length,
     testsUpdate: plan.testsToUpdate.length,
+    testsUnchanged: plan.testsUnchanged.length,
     operations: plan.payloads.length,
   };
 }
@@ -110,7 +151,7 @@ export function printUpsertPlan(feature, plan) {
   console.log(`Feature ${feature.num} — ${feature.epic.name}`);
   console.log(
     `  Plan: ${summary.storiesCreate} story create, ${summary.storiesUpdate} story update, ` +
-      `${summary.testsCreate} test create, ${summary.testsUpdate} test update ` +
+      `${summary.testsCreate} test create, ${summary.testsUpdate} test update, ${summary.storiesUnchanged + summary.testsUnchanged} unchanged ` +
       `(${summary.operations} API operation(s))`,
   );
   console.log("");

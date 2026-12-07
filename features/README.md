@@ -14,9 +14,22 @@ No application code may be written unless it maps to a requirement in one of the
 
 ## Feature catalog
 
-| ID | File | Branch | Depends on |
-|----|------|--------|------------|
-| — | *Add `feature-1-….md` before implementation* | `feature/1-…` | — |
+| ID | Feature | File | Branch | Depends on | Author | Reviewer |
+|----|---------|------|--------|------------|--------|----------|
+| 1 | User Authentication & Authorization | [feature-1-user-authentication-authorization.md](./feature-1-user-authentication-authorization.md) | `feature/1-user-authentication-authorization` | — | Milton | Morgan |
+| 2 | Area Management | [feature-2-area-management.md](./feature-2-area-management.md) | `feature/2-area-management` | 1 | Milton | Morgan |
+| 3 | User Management | [feature-3-user-management.md](./feature-3-user-management.md) | `feature/3-user-management` | 1, 2 | Milton | Morgan |
+| 4 | Vehicle Management | [feature-4-vehicle-management.md](./feature-4-vehicle-management.md) | `feature/4-vehicle-management` | 1, 2 | Landry | Milton |
+| 5 | Driver Management | [feature-5-driver-management.md](./feature-5-driver-management.md) | `feature/5-driver-management` | 1 | Morgan | Landry |
+| 6 | Destination Management | [feature-6-destination-management.md](./feature-6-destination-management.md) | `feature/6-destination-management` | 1 | Morgan | Landry |
+| 7 | Reservation Requests | [feature-7-reservation-requests.md](./feature-7-reservation-requests.md) | `feature/7-reservation-requests` | 1, 2, 5, 6 | Morgan | Landry |
+| 8 | Request Processing | [feature-8-request-processing.md](./feature-8-request-processing.md) | `feature/8-request-processing` | 4, 7 | Morgan | Landry |
+| 9 | Reservation Emails | [feature-9-reservation-emails.md](./feature-9-reservation-emails.md) | `feature/9-reservation-emails` | 2, 4, 8 | Milton | Morgan |
+| 10 | Vehicle Issue Reports | [feature-10-vehicle-issue-reports.md](./feature-10-vehicle-issue-reports.md) | `feature/10-vehicle-issue-reports` | 4, 7, 8 | Landry | Milton |
+| 11 | Weekly Vehicle Schedule | [feature-11-weekly-vehicle-schedule.md](./feature-11-weekly-vehicle-schedule.md) | `feature/11-weekly-vehicle-schedule` | 4, 7, 8 | Landry | Milton |
+| 12 | Mileage & Service Logs | [feature-12-mileage-service-logs.md](./feature-12-mileage-service-logs.md) | `feature/12-mileage-service-logs` | 4 | Landry | Milton |
+
+When you write a spec, replace *not yet written* with a link to your `feature-N-short-name.md` in the same PR.
 
 New features: follow [framework.md](./framework.md#feature-spec-template) — **Status**, **Input**, **FR-00N**, **SC-00N**, **Key Entities**, Gherkin, **Agent implementation request**, **Definition of Done**.
 

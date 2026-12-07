@@ -2,7 +2,12 @@ name: Deploy
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
+
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway through.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -24,6 +29,8 @@ jobs:
           node-version: 24
 
       - name: Install and build
+        env:
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
         run: |
           npm install
           npm run build
@@ -52,6 +59,13 @@ jobs:
       PORT: ${{ secrets.PORT }}
       NODE_ENV: production
       SEQUELIZE_SYNC_ALTER: ${{ secrets.SEQUELIZE_SYNC_ALTER }}
+      GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+      SMTP_HOST: ${{ secrets.SMTP_HOST }}
+      SMTP_PORT: ${{ secrets.SMTP_PORT }}
+      SMTP_SECURE: ${{ secrets.SMTP_SECURE }}
+      SMTP_FROM: ${{ secrets.SMTP_FROM }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
 
     defaults:
       run:
@@ -68,16 +82,27 @@ jobs:
         run: npm install
 
       - name: Create production .env
+        # dotenv does no escaping: single- and backtick-quoted values are taken literally,
+        # so each value is wrapped in whichever of those quotes it does not contain.
+        # Values that cannot be written safely fail the deploy instead of corrupting .env.
         run: |
-          touch .env
-          echo DB_HOST="$DB_HOST" >> .env
-          echo DB_PW="$DB_PW" >> .env
-          echo DB_USER="$DB_USER" >> .env
-          echo DB_NAME="$DB_NAME" >> .env
-          echo AUTH_SECRET="$AUTH_SECRET" >> .env
-          echo PORT="$PORT" >> .env
-          echo NODE_ENV="$NODE_ENV" >> .env
-          echo SEQUELIZE_SYNC_ALTER="$SEQUELIZE_SYNC_ALTER" >> .env
+          env_line() {
+            local q
+            case "$2" in *\\)
+              echo "::error::$1 ends with a backslash, which dotenv reads as an escaped quote." >&2
+              return 1 ;;
+            esac
+            for q in "'" '`'; do
+              case "$2" in *"$q"*) ;; *) printf '%s=%s%s%s\n' "$1" "$q" "$2" "$q"; return 0 ;; esac
+            done
+            echo "::error::$1 contains both ' and \` and cannot be written to .env safely." >&2
+            return 1
+          }
+          : > .env
+          for key in DB_HOST DB_PW DB_USER DB_NAME AUTH_SECRET PORT NODE_ENV SEQUELIZE_SYNC_ALTER \
+            GOOGLE_CLIENT_ID SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_FROM SMTP_USER SMTP_PASSWORD; do
+            env_line "$key" "${!key}" >> .env
+          done
 
       - name: Bundle deploy folder
         run: npm run bundle
@@ -87,6 +112,8 @@ jobs:
         with:
           SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_KEY }}
           ARGS: "-rltgoDzvO --delete"
+          # Server-side logs and installed packages are not in the bundle; keep --delete away from them.
+          EXCLUDE: "/logs/, /node_modules/"
           SOURCE: backend/deploy/
           REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
           REMOTE_USER: ${{ secrets.REMOTE_USER }}
@@ -104,4 +131,5 @@ jobs:
             sudo systemctl stop vehicle-t6-backend
             sudo cp vehicle-t6-backend.service /lib/systemd/system/vehicle-t6-backend.service
             sudo systemctl daemon-reload
+            sudo systemctl enable vehicle-t6-backend
             sudo systemctl start vehicle-t6-backend
