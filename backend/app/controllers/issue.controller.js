@@ -6,16 +6,41 @@ const ISSUE_TYPES = new Set(["low_gas", "dirty", "maintenance_need"]);
 const TIMINGS = new Set(["before", "during", "after"]);
 const NOTE_LIMIT = 1000;
 
+const personName = (u) => (u ? `${u.firstName} ${u.lastName}`.trim() || null : null);
+const vehicleName = (v) => (v ? `${v.make} ${v.model} · ${v.plateNumber}` : null);
+// Names a trip by where and when it goes, e.g. "Tulsa International Airport on 2026-12-04 07:47".
+const requestName = (r) => {
+  if (!r) return null;
+  const where = r.destination?.destinationName || r.destinationCity || "Trip";
+  const time = r.departureTime ? ` ${String(r.departureTime).slice(0, 5)}` : "";
+  return `${where} on ${r.departureDate}${time}`;
+};
+
 const issuePayload = (issue) => ({
   id: issue.id,
   requestId: issue.requestId,
+  requestLabel: requestName(issue.reservationRequest),
   vehicleId: issue.vehicleId ?? null,
+  vehicleLabel: vehicleName(issue.vehicle),
   issueType: issue.issueType,
   timing: issue.timing,
   note: issue.note ?? null,
   reportedByUserId: issue.reportedByUserId,
+  reporterName: personName(issue.reporter),
   createdAt: issue.createdAt,
 });
+
+const issueIncludes = [
+  { model: db.user, as: "reporter", attributes: ["firstName", "lastName"], required: false },
+  { model: db.vehicle, as: "vehicle", attributes: ["make", "model", "plateNumber"], required: false },
+  {
+    model: db.reservationRequest,
+    as: "reservationRequest",
+    attributes: ["departureDate", "departureTime", "destinationCity"],
+    required: false,
+    include: [{ model: db.destination, as: "destination", attributes: ["destinationName"], required: false }],
+  },
+];
 
 const parseRequestId = (raw) => {
   if (typeof raw === "string" && /^\d+$/.test(raw)) {
@@ -112,6 +137,7 @@ controller.listForRequest = async (req, res) => {
 
     const issues = await db.issueReport.findAll({
       where: { requestId },
+      include: issueIncludes,
       order: [
         ["createdAt", "ASC"],
         ["id", "ASC"],
@@ -144,6 +170,7 @@ controller.listOpen = async (req, res) => {
 
     const issues = await db.issueReport.findAll({
       where,
+      include: issueIncludes,
       order: [
         ["createdAt", "ASC"],
         ["id", "ASC"],

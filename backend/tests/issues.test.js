@@ -17,7 +17,19 @@ const listOpen = (token) => auth(request(app).get("/vehicle-t6/issues"), token);
 const deleteUser = (token, id) => auth(request(app).delete(`/vehicle-t6/users/${id}`), token);
 const deleteVehicle = (token, id) => auth(request(app).delete(`/vehicle-t6/vehicles/${id}`), token);
 
-const issueKeys = ["createdAt", "id", "issueType", "note", "reportedByUserId", "requestId", "timing", "vehicleId"];
+const issueKeys = [
+  "createdAt",
+  "id",
+  "issueType",
+  "note",
+  "reportedByUserId",
+  "reporterName",
+  "requestId",
+  "requestLabel",
+  "timing",
+  "vehicleId",
+  "vehicleLabel",
+];
 
 let area1, area2, approvedDriver, destination;
 let vehicleCounter = 0;
@@ -305,6 +317,60 @@ describe("Feature 10 — Vehicle Issue Reports", () => {
       expect(response.status).toBe(200);
       expect(response.body.map((row) => row.id)).toEqual([first.id, second.id]);
       expect(Object.keys(response.body[0]).sort()).toEqual(issueKeys);
+    });
+
+    it("Issue lists name the trip, vehicle and reporter instead of ids", async () => {
+      const { user: requestor } = await signInAs("requestor", { firstName: "Riley", lastName: "Stone" });
+      const { token } = await signInAs("admin");
+      const vehicle = await makeVehicle({ make: "Ford", model: "Transit", plateNumber: "OC-1001" });
+      const named = await makeDestination({ destinationName: "Tulsa International Airport" });
+      const reservation = await makeRequest({
+        requestorUserId: requestor.id,
+        destinationId: named.id,
+        departureDate: "2026-12-04",
+        departureTime: "07:47",
+        status: "returned",
+        vehicleId: vehicle.id,
+      });
+      const cityTrip = await makeRequest({
+        requestorUserId: requestor.id,
+        destinationId: null,
+        destinationCity: "Dallas",
+        estimatedMiles: 400,
+        departureTime: null,
+      });
+      await db.issueReport.create({
+        requestId: reservation.id,
+        vehicleId: vehicle.id,
+        issueType: "low_gas",
+        timing: "after",
+        reportedByUserId: requestor.id,
+      });
+      await db.issueReport.create({
+        requestId: cityTrip.id,
+        issueType: "dirty",
+        timing: "before",
+        reportedByUserId: requestor.id,
+      });
+
+      const open = await listOpen(token);
+      expect(open.status).toBe(200);
+      const byRequest = Object.fromEntries(open.body.map((row) => [row.requestId, row]));
+      expect(byRequest[reservation.id]).toMatchObject({
+        requestLabel: "Tulsa International Airport on 2026-12-04 07:47",
+        vehicleLabel: "Ford Transit · OC-1001",
+        reporterName: "Riley Stone",
+      });
+      expect(byRequest[cityTrip.id]).toMatchObject({
+        requestLabel: "Dallas on 2026-12-01",
+        vehicleLabel: null,
+        reporterName: "Riley Stone",
+      });
+
+      const forRequest = await listForRequest(token, reservation.id);
+      expect(forRequest.status).toBe(200);
+      expect(forRequest.body[0].reporterName).toBe("Riley Stone");
+      expect(forRequest.body[0].vehicleLabel).toBe("Ford Transit · OC-1001");
     });
 
     it("Empty issue list is returned", async () => {

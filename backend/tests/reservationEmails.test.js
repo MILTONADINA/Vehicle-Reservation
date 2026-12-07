@@ -25,7 +25,7 @@ const NOW = "2026-11-04T15:00:00.000Z";
 const PAYLOAD_KEYS = [
   "id", "requestorUserId", "areaId", "driverId", "destinationId", "destinationCity", "estimatedMiles",
   "departureDate", "departureTime", "returnDate", "returnTime", "passengers", "purpose", "noteType",
-  "noteText", "vehicleId", "statusReason", "status",
+  "noteText", "vehicleId", "vehicleLabel", "statusReason", "status",
 ].sort();
 const COUNT_KEYS = ["failed", "queued", "retryScheduled", "sent", "skipped"];
 
