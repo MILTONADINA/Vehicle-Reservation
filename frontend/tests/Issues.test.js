@@ -21,7 +21,9 @@ vi.mock("../src/services/issueServices.js", () => ({
 const issueLowGas = {
   id: 1,
   requestId: 10,
+  requestLabel: "Tulsa Airport on 2026-10-27 08:00",
   vehicleId: 3,
+  vehicleLabel: "Ford Transit · OC-4521",
   issueType: "low_gas",
   timing: "after",
   note: "Near empty",
@@ -31,7 +33,9 @@ const issueLowGas = {
 const issueMaintenance = {
   id: 2,
   requestId: 11,
+  requestLabel: "Dallas on 2026-10-28",
   vehicleId: null,
+  vehicleLabel: null,
   issueType: "maintenance_need",
   timing: "before",
   note: null,
@@ -87,11 +91,12 @@ describe("Feature 10 — Issues page", () => {
       expect(router.currentRoute.value.name).toBe("issues");
       expect(wrapper.find("h1").text()).toBe("Issues");
       expect(rows(wrapper)).toHaveLength(2);
-      expect(rows(wrapper)[0].text()).toContain("10");
+      expect(rows(wrapper)[0].find('[data-testid="issue-request"]').text()).toBe("Tulsa Airport on 2026-10-27 08:00");
       expect(rows(wrapper)[0].text()).toContain("Low gas");
       expect(rows(wrapper)[0].text()).toContain("After");
-      expect(rows(wrapper)[0].text()).toContain("3");
-      expect(rows(wrapper)[1].text()).toContain("11");
+      expect(rows(wrapper)[0].find('[data-testid="issue-vehicle"]').text()).toBe("Ford Transit · OC-4521");
+      expect(rows(wrapper)[1].find('[data-testid="issue-request"]').text()).toBe("Dallas on 2026-10-28");
+      expect(rows(wrapper)[1].find('[data-testid="issue-vehicle"]').text()).toBe("");
       expect(rows(wrapper)[1].text()).toContain("Maintenance need");
       expect(rows(wrapper)[1].text()).toContain("Before");
       wrapper.unmount();

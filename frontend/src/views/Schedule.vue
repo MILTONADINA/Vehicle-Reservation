@@ -158,6 +158,15 @@ onMounted(async () => {
   await loadAreas();
   await loadAll();
 });
+
+const STATUS_LABELS = {
+  requested: "Requested",
+  awaiting_vehicle: "Awaiting Vehicle",
+  reserved: "Reserved",
+  returned: "Returned",
+  cancelled: "Cancelled",
+};
+const statusLabel = (status) => STATUS_LABELS[status] || status;
 </script>
 
 <template>
@@ -210,7 +219,7 @@ onMounted(async () => {
             @click="openRequest"
           >
             <td>{{ item.requestorName || `#${item.id}` }}</td>
-            <td data-testid="schedule-status">{{ item.status }}</td>
+            <td data-testid="schedule-status">{{ statusLabel(item.status) }}</td>
             <td data-testid="schedule-times">{{ tripLabel(item) }}</td>
             <td data-testid="schedule-vehicle">{{ item.vehicleLabel || "No vehicle" }}</td>
           </tr>
@@ -239,7 +248,7 @@ onMounted(async () => {
           <tbody>
             <tr v-for="item in needVehicle" :key="`nv-${item.id}`" data-testid="need-vehicle-row" @click="openRequest">
               <td>{{ item.requestorName || `#${item.id}` }}</td>
-              <td>{{ item.status }}</td>
+              <td>{{ statusLabel(item.status) }}</td>
               <td>{{ tripLabel(item) }}</td>
               <td>{{ item.vehicleLabel || "No vehicle" }}</td>
             </tr>
@@ -260,7 +269,7 @@ onMounted(async () => {
           <tbody>
             <tr v-for="item in needCheckIn" :key="`nc-${item.id}`" data-testid="need-checkin-row" @click="openRequest">
               <td>{{ item.requestorName || `#${item.id}` }}</td>
-              <td>{{ item.status }}</td>
+              <td>{{ statusLabel(item.status) }}</td>
               <td>{{ tripLabel(item) }}</td>
               <td>{{ item.vehicleLabel || "No vehicle" }}</td>
             </tr>

@@ -25,6 +25,7 @@ const requestPayload = (r) => ({
   noteType: r.noteType,
   noteText: r.noteText,
   vehicleId: r.vehicleId ?? null,
+  vehicleLabel: r.vehicle ? `${r.vehicle.make} ${r.vehicle.model} · ${r.vehicle.plateNumber}` : null,
   statusReason: r.statusReason ?? null,
   status: r.status,
 });
@@ -213,6 +214,7 @@ controller.list = async (req, res) => {
 
     const requests = await db.reservationRequest.findAll({
       where,
+      include: [{ model: db.vehicle, as: "vehicle", attributes: ["make", "model", "plateNumber"], required: false }],
       order: [
         ["departureDate", "ASC"],
         [db.sequelize.fn("ISNULL", db.sequelize.col("departureTime")), "DESC"],

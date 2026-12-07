@@ -108,7 +108,7 @@ describe("Feature 11 — Schedule page", () => {
       expect(router.currentRoute.value.name).toBe("schedule");
       expect(wrapper.find("h1").text()).toBe("Schedule");
       expect(wrapper.findAll('[data-testid="schedule-row"]')).toHaveLength(2);
-      expect(wrapper.text()).toContain("reserved");
+      expect(wrapper.findAll('[data-testid="schedule-status"]').map((c) => c.text())).toEqual(["Reserved", "Awaiting Vehicle"]);
       expect(wrapper.text()).toContain("2026-11-03 09:00");
       expect(wrapper.text()).toContain("Ford Transit · OC-4521");
       const vehicles = wrapper.findAll('[data-testid="schedule-vehicle"]');

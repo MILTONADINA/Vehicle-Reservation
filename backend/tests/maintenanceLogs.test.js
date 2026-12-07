@@ -293,12 +293,13 @@ describe("Feature 12 — Mileage & Service Logs", () => {
 
     it("Mileage logs list newest first", async () => {
       const vehicle = await makeVehicle();
-      const { token } = await signInAs("maintenance");
+      const { token } = await signInAs("maintenance", { firstName: "Morgan", lastName: "Kigen" });
       const older = await createMileage(token, vehicle.id, { logDate: "2026-10-20", mileage: 100 });
       const newer = await createMileage(token, vehicle.id, { logDate: "2026-10-28", mileage: 200 });
       const response = await listMileage(token, vehicle.id);
       expect(response.status).toBe(200);
       expect(response.body.map((row) => row.id)).toEqual([newer.body.id, older.body.id]);
+      expect(response.body.map((row) => row.loggedByName)).toEqual(["Morgan Kigen", "Morgan Kigen"]);
     });
 
     it("Mileage logs on the same date sort by id descending", async () => {

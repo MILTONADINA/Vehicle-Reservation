@@ -23,6 +23,7 @@ const mileagePayload = (row) => ({
   logDate: row.logDate,
   mileage: row.mileage,
   loggedByUserId: row.loggedByUserId,
+  loggedByName: row.logger ? `${row.logger.firstName} ${row.logger.lastName}`.trim() || null : null,
   createdAt: row.createdAt,
 });
 
@@ -126,6 +127,7 @@ controller.listMileage = async (req, res) => {
     if (!(await requireVehicle(vehicleId, res))) return undefined;
     const rows = await db.mileageLog.findAll({
       where: { vehicleId },
+      include: [{ model: db.user, as: "logger", attributes: ["firstName", "lastName"], required: false }],
       order: [
         ["logDate", "DESC"],
         ["id", "DESC"],

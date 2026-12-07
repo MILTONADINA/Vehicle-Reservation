@@ -222,7 +222,7 @@ async function saveService() {
           <tr v-for="row in mileageLogs" :key="row.id" data-testid="mileage-row">
             <td data-testid="mileage-date">{{ row.logDate }}</td>
             <td data-testid="mileage-value">{{ row.mileage }}</td>
-            <td data-testid="mileage-logger">{{ row.loggedByUserId }}</td>
+            <td data-testid="mileage-logger">{{ row.loggedByName ?? "" }}</td>
           </tr>
         </tbody>
       </v-table>

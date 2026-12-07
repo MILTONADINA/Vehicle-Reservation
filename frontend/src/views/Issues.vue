@@ -65,7 +65,7 @@ function createdLabel(issue) {
     <v-table v-if="!loading && !loadError && issues.length > 0" data-testid="issues-table">
       <thead>
         <tr>
-          <th>Request</th>
+          <th>Trip</th>
           <th>Type</th>
           <th>When</th>
           <th>Vehicle</th>
@@ -74,10 +74,10 @@ function createdLabel(issue) {
       </thead>
       <tbody>
         <tr v-for="issue in issues" :key="issue.id" data-testid="issue-row">
-          <td data-testid="issue-request-id">{{ issue.requestId }}</td>
+          <td data-testid="issue-request">{{ issue.requestLabel ?? "" }}</td>
           <td data-testid="issue-type">{{ typeLabel(issue) }}</td>
           <td data-testid="issue-timing">{{ timingLabel(issue) }}</td>
-          <td data-testid="issue-vehicle-id">{{ issue.vehicleId ?? "" }}</td>
+          <td data-testid="issue-vehicle">{{ issue.vehicleLabel ?? "" }}</td>
           <td>{{ createdLabel(issue) }}</td>
         </tr>
       </tbody>
