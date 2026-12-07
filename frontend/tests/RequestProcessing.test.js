@@ -67,7 +67,7 @@ const reqReserved = {
   returnDate: "2026-11-13", returnTime: null,
   passengers: 2, purpose: "Field trip",
   noteType: null, noteText: null,
-  status: "reserved", vehicleId: 5, statusReason: null,
+  status: "reserved", vehicleId: 5, vehicleLabel: "Ford Transit · OC-4521", statusReason: null,
 };
 
 const reqCancelled = {
@@ -179,7 +179,8 @@ describe("Feature 8 — Request Processing", () => {
 
     expect(allRows[1].find('[data-testid="status-change"]').exists()).toBe(true);
     expect(allRows[1].find('[data-testid="mark-returned"]').exists()).toBe(true);
-    expect(allRows[1].text()).toContain("5");
+    expect(allRows[1].find('[data-testid="request-vehicle"]').text()).toBe("Ford Transit · OC-4521");
+    expect(allRows[0].find('[data-testid="request-vehicle"]').text()).toBe("");
 
     expect(allRows[2].find('[data-testid="status-change"]').exists()).toBe(false);
     expect(allRows[2].find('[data-testid="mark-returned"]').exists()).toBe(false);

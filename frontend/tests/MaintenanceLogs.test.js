@@ -49,6 +49,7 @@ const mileageRow = {
   logDate: "2026-10-28",
   mileage: 45210,
   loggedByUserId: 12,
+  loggedByName: "Morgan Kigen",
   createdAt: "2026-10-28T15:00:00.000Z",
 };
 const serviceRow = {
@@ -273,6 +274,7 @@ describe("Feature 12 — Mileage & Service Logs", () => {
       expect(dialogOpen("mileage-dialog")).toBe(false);
       expect(wrapper.findAll('[data-testid="mileage-row"]')).toHaveLength(2);
       expect(wrapper.text()).toContain("45300");
+      expect(wrapper.findAll('[data-testid="mileage-logger"]').map((c) => c.text())).toEqual(["Morgan Kigen", "Morgan Kigen"]);
     });
 
     it("Failed mileage save keeps the dialog open", async () => {

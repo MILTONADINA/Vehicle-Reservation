@@ -150,6 +150,8 @@ describe("Feature 8 — Request Processing", () => {
       expect(response.body[2].vehicleId).toBeNull();
       const reservedRow = response.body.find((r) => r.status === "reserved");
       expect(reservedRow.vehicleId).toBe(vehicle.id);
+      expect(reservedRow.vehicleLabel).toBe(`${vehicle.make} ${vehicle.model} · ${vehicle.plateNumber}`);
+      expect(response.body[0].vehicleLabel).toBeNull();
       expect(reservedRow.statusReason).toBeNull();
     });
 

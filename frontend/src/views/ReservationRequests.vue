@@ -599,7 +599,7 @@ function reporterLabel(issue) {
   if (issue.reportedByUserId === user.value?.userId) {
     return `${user.value.firstName} ${user.value.lastName}`.trim();
   }
-  return `User ${issue.reportedByUserId}`;
+  return issue.reporterName || "";
 }
 
 const issueDialog = reactive({
@@ -728,7 +728,7 @@ async function saveIssue() {
           <td>{{ req.purpose }}</td>
           <td>{{ displayNotes(req) }}</td>
           <td>{{ displayStatus(req) }}</td>
-          <td>{{ req.vehicleId }}</td>
+          <td data-testid="request-vehicle">{{ req.vehicleLabel ?? "" }}</td>
           <td>{{ req.statusReason }}</td>
           <td>
             <v-btn v-if="isRequestor && req.requestorUserId === user?.userId && req.status === 'requested'" size="small" variant="text" color="primary" data-testid="edit-request" @click="openEdit(req)">Edit</v-btn>

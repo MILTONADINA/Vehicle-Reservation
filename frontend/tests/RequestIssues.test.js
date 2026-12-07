@@ -184,10 +184,11 @@ describe("Feature 10 — Request Issues", () => {
         reportedByUserId: 7,
         createdAt: "2026-10-27T18:00:00.000Z",
       };
+      const otherReporter = { ...created, id: 2, reportedByUserId: 41, reporterName: "Landry Kabore" };
       IssueServices.createForRequest.mockResolvedValue({ data: created });
       IssueServices.listForRequest
         .mockResolvedValueOnce({ data: [] })
-        .mockResolvedValueOnce({ data: [created] });
+        .mockResolvedValueOnce({ data: [created, otherReporter] });
 
       const wrapper = await openRequests("requestor");
       await wrapper.find('[data-testid="view-issues"]').trigger("click");
@@ -208,6 +209,8 @@ describe("Feature 10 — Request Issues", () => {
       expect(wrapper.text()).toContain("Low gas");
       expect(wrapper.text()).toContain("After");
       expect(wrapper.text()).toContain("Tank was near empty on return.");
+      expect(wrapper.text()).toContain("Landry Kabore");
+      expect(wrapper.text()).not.toContain("User 41");
     });
 
     it("Saving an issue blocks duplicate submits", async () => {
